@@ -1,1 +1,19 @@
 # Expense Tracker - projet DevOps microservices
+
+## Lancer l'environnement local
+
+Prérequis : Docker et Docker Compose.
+
+```bash
+cp .env.example .env        # puis remplacer les valeurs "change_me"
+docker compose up -d        # démarre PostgreSQL et RabbitMQ
+docker compose ps           # vérifie que les services sont "healthy"
+```
+
+| Service | Adresse |
+|---|---|
+| PostgreSQL | `localhost:5432` (bases `auth_db`, `expense_db`, `notification_db`) |
+| RabbitMQ (AMQP) | `localhost:5672` |
+| RabbitMQ (interface web) | http://localhost:15672 |
+
+Arrêter l'environnement : `docker compose down` (ajouter `-v` pour supprimer aussi les données).
