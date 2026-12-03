@@ -1,0 +1,29 @@
+# Secrets
+.env
+
+# Java / Maven
+target/
+*.class
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+.DS_Store
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
