@@ -1,4 +1,5 @@
 # Expense Tracker - projet DevOps microservices
+![CI](https://github.com/sami-skandaji/expense-tracker/actions/workflows/ci.yml/badge.svg)
 
 ## Lancer l'environnement local
 
