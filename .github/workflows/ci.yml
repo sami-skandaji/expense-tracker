@@ -22,6 +22,11 @@ jobs:
           cp .env.example .env
           docker compose config --quiet
 
+      - name: Valider les contrats OpenAPI
+        run: |
+          pip install openapi-spec-validator
+          openapi-spec-validator docs/api/*.yaml
+
   infra-test:
     name: Test de l'environnement Docker
     runs-on: ubuntu-latest

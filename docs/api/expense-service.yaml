@@ -1,0 +1,774 @@
+openapi: 3.1.0
+info:
+  title: expense-service
+  version: 1.0.0
+  description: >
+    Dépenses, catégories, revenus, budgets, objectifs d'épargne et statistiques.
+    Toutes les routes exigent un JWT délivré par l'auth-service.
+servers:
+  - url: http://localhost:8080
+    description: API gateway (environnement local)
+tags:
+  - name: categories
+    description: Catégories de dépenses
+  - name: expenses
+    description: Dépenses
+  - name: stats
+    description: Statistiques et tableau de bord
+  - name: incomes
+    description: Revenus
+  - name: budgets
+    description: Budgets mensuels par catégorie
+  - name: savings-goals
+    description: Objectifs d'épargne
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/categories:
+    get:
+      tags: [categories]
+      operationId: listCategories
+      summary: Lister mes catégories
+      responses:
+        '200':
+          description: Liste des catégories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [categories]
+      operationId: createCategory
+      summary: Créer une catégorie
+      requestBody:
+        $ref: '#/components/requestBodies/CategoryInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/CategoryOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [categories]
+      operationId: updateCategory
+      summary: Modifier une catégorie
+      requestBody:
+        $ref: '#/components/requestBodies/CategoryInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/CategoryOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [categories]
+      operationId: deleteCategory
+      summary: Supprimer une catégorie (suppression logique)
+      responses:
+        '204':
+          description: Catégorie supprimée
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/expenses:
+    get:
+      tags: [expenses]
+      operationId: listExpenses
+      summary: Lister mes dépenses (filtres et pagination)
+      parameters:
+        - name: category_id
+          in: query
+          description: Filtrer par une ou plusieurs catégories
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+          style: form
+          explode: true
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page de dépenses et total de la sélection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpensePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [expenses]
+      operationId: createExpense
+      summary: Ajouter une dépense (publie expense.created)
+      requestBody:
+        $ref: '#/components/requestBodies/ExpenseInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/ExpenseOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/expenses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [expenses]
+      operationId: getExpense
+      summary: Détail d'une dépense
+      responses:
+        '200':
+          $ref: '#/components/responses/ExpenseOk'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [expenses]
+      operationId: updateExpense
+      summary: Modifier une dépense (publie expense.updated)
+      requestBody:
+        $ref: '#/components/requestBodies/ExpenseInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/ExpenseOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [expenses]
+      operationId: deleteExpense
+      summary: Supprimer une dépense (suppression logique, publie expense.deleted)
+      responses:
+        '204':
+          description: Dépense supprimée
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/stats/summary:
+    get:
+      tags: [stats]
+      operationId: getSummary
+      summary: Données du tableau de bord pour un mois
+      parameters:
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Résumé du mois
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/stats/by-category:
+    get:
+      tags: [stats]
+      operationId: getStatsByCategory
+      summary: Total par catégorie pour un mois, du plus grand au plus petit
+      parameters:
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Totaux par catégorie
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryTotal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/stats/monthly:
+    get:
+      tags: [stats]
+      operationId: getMonthlyStats
+      summary: Évolution mois par mois des dépenses et des revenus
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Premier mois (AAAA-MM)
+          schema:
+            $ref: '#/components/schemas/YearMonth'
+        - name: to
+          in: query
+          required: true
+          description: Dernier mois (AAAA-MM)
+          schema:
+            $ref: '#/components/schemas/YearMonth'
+      responses:
+        '200':
+          description: Une ligne par mois
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MonthlyTotal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/incomes:
+    get:
+      tags: [incomes]
+      operationId: listIncomes
+      summary: Lister mes revenus
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Liste des revenus
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Income'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [incomes]
+      operationId: createIncome
+      summary: Ajouter un revenu (publie income.created)
+      requestBody:
+        $ref: '#/components/requestBodies/IncomeInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/IncomeOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/incomes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [incomes]
+      operationId: updateIncome
+      summary: Modifier un revenu (publie income.updated)
+      requestBody:
+        $ref: '#/components/requestBodies/IncomeInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/IncomeOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [incomes]
+      operationId: deleteIncome
+      summary: Supprimer un revenu (suppression logique, publie income.deleted)
+      responses:
+        '204':
+          description: Revenu supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/budgets:
+    get:
+      tags: [budgets]
+      operationId: listBudgets
+      summary: Budgets d'un mois avec leur progression
+      parameters:
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Budgets du mois
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Budget'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [budgets]
+      operationId: upsertBudget
+      summary: Créer ou modifier le budget d'une catégorie pour un mois
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetInput'
+      responses:
+        '200':
+          description: Budget enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/budgets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      tags: [budgets]
+      operationId: deleteBudget
+      summary: Supprimer un budget
+      responses:
+        '204':
+          description: Budget supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/savings-goals:
+    get:
+      tags: [savings-goals]
+      operationId: getSavingsGoal
+      summary: Objectif d'épargne d'un mois et progression
+      parameters:
+        - $ref: '#/components/parameters/Month'
+      responses:
+        '200':
+          description: Objectif du mois
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsGoal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [savings-goals]
+      operationId: upsertSavingsGoal
+      summary: Définir l'objectif d'épargne d'un mois
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavingsGoalInput'
+      responses:
+        '200':
+          description: Objectif enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsGoal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Month:
+      name: month
+      in: query
+      required: true
+      description: Mois au format AAAA-MM
+      schema:
+        $ref: '#/components/schemas/YearMonth'
+    From:
+      name: from
+      in: query
+      description: Date de début incluse
+      schema:
+        type: string
+        format: date
+    To:
+      name: to
+      in: query
+      description: Date de fin incluse
+      schema:
+        type: string
+        format: date
+    Page:
+      name: page
+      in: query
+      description: Numéro de page (commence à 0)
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      description: Nombre d'éléments par page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  requestBodies:
+    CategoryInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CategoryInput'
+    ExpenseInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ExpenseInput'
+    IncomeInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/IncomeInput'
+
+  schemas:
+    Money:
+      type: string
+      description: Montant décimal sous forme de chaîne, 3 décimales maximum (millimes)
+      pattern: '^-?\d{1,9}(\.\d{1,3})?$'
+      examples: ['12.500']
+    Currency:
+      type: string
+      description: Code devise ISO 4217
+      minLength: 3
+      maxLength: 3
+      default: TND
+      examples: [TND]
+    YearMonth:
+      type: string
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      examples: ['2026-12']
+
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          examples: [Cafés]
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          examples: ['#8B5E3C']
+    Category:
+      allOf:
+        - $ref: '#/components/schemas/CategoryInput'
+        - type: object
+          required: [id, is_default]
+          properties:
+            id:
+              type: string
+              format: uuid
+            is_default:
+              type: boolean
+
+    ExpenseInput:
+      type: object
+      required: [amount, category_id]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        category_id:
+          type: string
+          format: uuid
+        expense_date:
+          type: string
+          format: date
+          description: Date du jour si absente
+        description:
+          type: string
+          maxLength: 255
+        merchant:
+          type: string
+          maxLength: 100
+        payment_method:
+          type: string
+          enum: [cash, card, transfer, other]
+          default: cash
+        is_recurring:
+          type: boolean
+          default: false
+        recurrence:
+          type: [string, 'null']
+          enum: [monthly, yearly, null]
+    Expense:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseInput'
+        - type: object
+          required: [id, expense_date, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    ExpensePage:
+      type: object
+      required: [items, page, size, total_items, total_amount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expense'
+        page:
+          type: integer
+        size:
+          type: integer
+        total_items:
+          type: integer
+        total_amount:
+          $ref: '#/components/schemas/Money'
+
+    IncomeInput:
+      type: object
+      required: [amount, income_date]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        currency:
+          $ref: '#/components/schemas/Currency'
+        income_date:
+          type: string
+          format: date
+        source:
+          type: string
+          maxLength: 100
+          examples: [Freelance]
+        description:
+          type: string
+          maxLength: 255
+    Income:
+      allOf:
+        - $ref: '#/components/schemas/IncomeInput'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
+
+    BudgetInput:
+      type: object
+      required: [category_id, month, amount]
+      properties:
+        category_id:
+          type: string
+          format: uuid
+        month:
+          $ref: '#/components/schemas/YearMonth'
+        amount:
+          $ref: '#/components/schemas/Money'
+    Budget:
+      allOf:
+        - $ref: '#/components/schemas/BudgetInput'
+        - type: object
+          required: [id, spent, percent_used]
+          properties:
+            id:
+              type: string
+              format: uuid
+            spent:
+              $ref: '#/components/schemas/Money'
+            percent_used:
+              type: number
+              examples: [82.5]
+
+    SavingsGoalInput:
+      type: object
+      required: [month, target_amount]
+      properties:
+        month:
+          $ref: '#/components/schemas/YearMonth'
+        target_amount:
+          $ref: '#/components/schemas/Money'
+    SavingsGoal:
+      allOf:
+        - $ref: '#/components/schemas/SavingsGoalInput'
+        - type: object
+          required: [saved, is_reached]
+          properties:
+            saved:
+              $ref: '#/components/schemas/Money'
+            is_reached:
+              type: boolean
+
+    CategoryTotal:
+      type: object
+      required: [category_id, category_name, total]
+      properties:
+        category_id:
+          type: string
+          format: uuid
+        category_name:
+          type: string
+        color:
+          type: string
+        total:
+          $ref: '#/components/schemas/Money'
+        share_percent:
+          type: number
+          examples: [34.2]
+    MonthlyTotal:
+      type: object
+      required: [month, expenses, incomes]
+      properties:
+        month:
+          $ref: '#/components/schemas/YearMonth'
+        expenses:
+          $ref: '#/components/schemas/Money'
+        incomes:
+          $ref: '#/components/schemas/Money'
+    Summary:
+      type: object
+      required: [month, total_expenses, total_incomes, balance, recent_expenses]
+      properties:
+        month:
+          $ref: '#/components/schemas/YearMonth'
+        total_expenses:
+          $ref: '#/components/schemas/Money'
+        total_incomes:
+          $ref: '#/components/schemas/Money'
+        balance:
+          $ref: '#/components/schemas/Money'
+        top_category:
+          oneOf:
+            - $ref: '#/components/schemas/CategoryTotal'
+            - type: 'null'
+        recent_expenses:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Expense'
+
+    Problem:
+      type: object
+      description: Format d'erreur standard (RFC 9457 - Problem Details)
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+  responses:
+    CategoryOk:
+      description: Catégorie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Category'
+    ExpenseOk:
+      description: Dépense
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Expense'
+    IncomeOk:
+      description: Revenu
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Income'
+    BadRequest:
+      description: Données invalides
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: JWT absent, invalide ou expiré
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Ressource introuvable ou appartenant à un autre utilisateur
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Conflit (ex. nom de catégorie déjà utilisé)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
