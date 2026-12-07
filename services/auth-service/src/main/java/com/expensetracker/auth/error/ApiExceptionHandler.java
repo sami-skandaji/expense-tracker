@@ -1,6 +1,7 @@
 package com.expensetracker.auth.error;
 
 import com.expensetracker.auth.authentication.EmailAlreadyUsedException;
+import com.expensetracker.auth.authentication.InvalidCredentialsException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -24,6 +25,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Email déjà utilisé");
+        return problem;
+    }
+    // 401 : identifiants invalides
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problem.setTitle("Authentification refusée.");
         return problem;
     }
 
