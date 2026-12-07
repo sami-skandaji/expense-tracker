@@ -40,6 +40,24 @@ services:
       timeout: 10s
       retries: 5
 
+  auth-service:
+    build: ./services/auth-service
+    image: expense-tracker/auth-service:dev
+    container_name: expense-auth-service
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${AUTH_DB_NAME}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   rabbitmq-data:
