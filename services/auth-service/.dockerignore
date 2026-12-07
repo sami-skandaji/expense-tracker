@@ -1,0 +1,11 @@
+# Résultats de compilation locaux : l'image recompile tout elle-même
+target/
+
+# Fichiers d'IDE et de système
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Jamais de secrets dans une image
+.env
