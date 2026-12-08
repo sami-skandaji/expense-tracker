@@ -18,5 +18,6 @@ La commande `docker compose up -d --build` construit et démarre aussi l'auth-se
 | RabbitMQ (AMQP) | `localhost:5672` |
 | RabbitMQ (interface web) | http://localhost:15672 |
 | Auth service | http://localhost:8081 (santé : `/actuator/health`) |
+| Expense service | http://localhost:8082 (santé : `/actuator/health`) |
 
 Arrêter l'environnement : `docker compose down` (ajouter `-v` pour supprimer aussi les données).
