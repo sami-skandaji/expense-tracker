@@ -58,6 +58,24 @@ services:
       postgres:
         condition: service_healthy
 
+  expense-service:
+    build: ./services/expense-service
+    image: expense-tracker/expense-service:dev
+    container_name: expense-expense-service
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${EXPENSE_DB_NAME}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   rabbitmq-data:

@@ -56,16 +56,20 @@ jobs:
         if: always()
         run: docker compose down -v
 
-  auth-service:
-    name: Auth service (tests et image)
+  services:
+    name: Service ${{ matrix.service }} (tests et image)
     runs-on: ubuntu-latest
     needs: lint
+    strategy:
+      # Si un service échoue, les autres continuent : on voit tous les problèmes d'un coup
+      fail-fast: false
+      matrix:
+        service: [ auth-service, expense-service ]
     permissions:
       contents: read
       packages: write
     env:
-      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/expense-tracker-auth-service
-      # On ne publie l'image que pour un push sur main (après fusion d'une PR)
+      IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/expense-tracker-${{ matrix.service }}
       PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
       - name: Récupérer le code
@@ -77,10 +81,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: services/auth-service/pom.xml
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
 
       - name: Lancer les tests (Testcontainers)
-        working-directory: services/auth-service
+        working-directory: services/${{ matrix.service }}
         run: ./mvnw -B verify
 
       - name: Préparer Docker Buildx
@@ -106,9 +110,10 @@ jobs:
       - name: Construire (et publier sur main) l'image
         uses: docker/build-push-action@v6
         with:
-          context: services/auth-service
+          context: services/${{ matrix.service }}
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Un cache séparé par service, pour qu'ils ne s'écrasent pas mutuellement
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
