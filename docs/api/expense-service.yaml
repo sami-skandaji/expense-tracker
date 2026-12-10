@@ -29,24 +29,28 @@ paths:
     get:
       tags: [categories]
       operationId: listCategories
-      summary: Lister mes catégories
+      summary: Lister mes catégories avec leurs sous-catégories (triées par nom)
       responses:
         '200':
-          description: Liste des catégories
+          description: Catégories principales, chacune avec ses sous-catégories
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Category'
+                  $ref: '#/components/schemas/CategoryTree'
         '401':
           $ref: '#/components/responses/Unauthorized'
     post:
       tags: [categories]
       operationId: createCategory
-      summary: Créer une catégorie
+      summary: Créer une catégorie, ou une sous-catégorie si parent_id est fourni
       requestBody:
-        $ref: '#/components/requestBodies/CategoryInput'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequest'
       responses:
         '201':
           $ref: '#/components/responses/CategoryOk'
@@ -54,6 +58,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
 
@@ -63,9 +69,13 @@ paths:
     put:
       tags: [categories]
       operationId: updateCategory
-      summary: Modifier une catégorie
+      summary: Renommer une catégorie ou changer sa couleur (le parent ne change pas)
       requestBody:
-        $ref: '#/components/requestBodies/CategoryInput'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCategoryRequest'
       responses:
         '200':
           $ref: '#/components/responses/CategoryOk'
@@ -80,7 +90,7 @@ paths:
     delete:
       tags: [categories]
       operationId: deleteCategory
-      summary: Supprimer une catégorie (suppression logique)
+      summary: Supprimer une catégorie et ses sous-catégories (suppression logique)
       responses:
         '204':
           description: Catégorie supprimée
@@ -468,12 +478,6 @@ components:
         default: 20
 
   requestBodies:
-    CategoryInput:
-      required: true
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/CategoryInput'
     ExpenseInput:
       required: true
       content:
@@ -505,7 +509,7 @@ components:
       pattern: '^\d{4}-(0[1-9]|1[0-2])$'
       examples: ['2026-12']
 
-    CategoryInput:
+    UpdateCategoryRequest:
       type: object
       required: [name]
       properties:
@@ -513,22 +517,54 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-          examples: [Cafés]
+          examples: [Charges fixes]
         color:
-          type: string
+          type: [string, 'null']
           pattern: '^#[0-9A-Fa-f]{6}$'
-          examples: ['#8B5E3C']
-    Category:
+          examples: ['#E67E22']
+    CreateCategoryRequest:
       allOf:
-        - $ref: '#/components/schemas/CategoryInput'
+        - $ref: '#/components/schemas/UpdateCategoryRequest'
         - type: object
-          required: [id, is_default]
           properties:
-            id:
-              type: string
+            parent_id:
+              type: [string, 'null']
               format: uuid
-            is_default:
-              type: boolean
+              description: >
+                Vide pour une catégorie principale. Rempli pour créer une sous-catégorie :
+                le parent doit être une catégorie principale de l'utilisateur (deux niveaux maximum).
+    Category:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Électricité]
+        color:
+          type: [string, 'null']
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          description: Vide pour une catégorie principale
+    CategoryTree:
+      type: object
+      required: [id, name, subcategories]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Charges fixes]
+        color:
+          type: [string, 'null']
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
 
     ExpenseInput:
       type: object
@@ -541,6 +577,7 @@ components:
         category_id:
           type: string
           format: uuid
+          description: Une catégorie principale ou une sous-catégorie de l'utilisateur
         expense_date:
           type: string
           format: date

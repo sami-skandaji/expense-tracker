@@ -30,12 +30,13 @@ erDiagram
 erDiagram
     CATEGORIES ||--o{ EXPENSES : classe
     CATEGORIES ||--o{ BUDGETS : limite
+    CATEGORIES ||--o{ CATEGORIES : contient
     CATEGORIES {
         uuid id PK
         uuid user_id
+        uuid parent_id FK
         string name
         string color
-        boolean is_default
     }
     EXPENSES {
         uuid id PK
@@ -75,7 +76,7 @@ erDiagram
 ```
 
 Contraintes :
-- `categories` : unique (`user_id`, `name`)
+- `categories` : deux niveaux maximum ; `parent_id` vide pour une catégorie principale, rempli pour une sous-catégorie ; nom unique (sans tenir compte des majuscules) pour un même utilisateur et un même parent ; supprimer une catégorie supprime ses sous-catégories ; aucune catégorie par défaut
 - `budgets` : unique (`user_id`, `category_id`, `month`) ; `month` = 1er jour du mois
 - `expenses.currency` et `incomes.currency` : `TND` par défaut
 - `expenses.payment_method` : `cash`, `card`, `transfer`, `other`
