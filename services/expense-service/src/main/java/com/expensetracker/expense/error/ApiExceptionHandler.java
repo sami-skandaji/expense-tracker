@@ -3,6 +3,8 @@ package com.expensetracker.expense.error;
 import com.expensetracker.expense.category.CategoryNameAlreadyUsedException;
 import com.expensetracker.expense.category.CategoryNotFoundException;
 import com.expensetracker.expense.category.InvalidCategoryHierarchyException;
+import com.expensetracker.expense.expenses.ExpenseNotFoundException;
+import com.expensetracker.expense.expenses.InvalidDateRangeException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -20,26 +22,18 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
-
-    // 404 : ressource introuvable ou appartenant à un autre utilisateur
     @ExceptionHandler(CategoryNotFoundException.class)
     ProblemDetail handleNotFound(CategoryNotFoundException ex) {
         return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", ex.getMessage());
     }
-
-    // 409 : nom déjà utilisé
     @ExceptionHandler(CategoryNameAlreadyUsedException.class)
     ProblemDetail handleConflict(CategoryNameAlreadyUsedException ex) {
         return problem(HttpStatus.CONFLICT, "Nom déjà utilisé", ex.getMessage());
     }
-
-    // 400 : règle métier non respectée
     @ExceptionHandler(InvalidCategoryHierarchyException.class)
     ProblemDetail handleInvalidHierarchy(InvalidCategoryHierarchyException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Hiérarchie invalide", ex.getMessage());
     }
-
-    // 400 : données invalides, avec le détail de chaque champ en erreur
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers,
@@ -60,5 +54,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return problem;
+    }
+    @ExceptionHandler(ExpenseNotFoundException.class)
+    ProblemDetail handleExpenseNotFound(ExpenseNotFoundException ex) {
+        return problem(HttpStatus.NOT_FOUND, "Ressource introuvable", ex.getMessage());
+    }
+    @ExceptionHandler(InvalidDateRangeException.class)
+    ProblemDetail handleInvalidDateRange(InvalidDateRangeException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Période invalide", ex.getMessage());
     }
 }

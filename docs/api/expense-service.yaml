@@ -107,14 +107,10 @@ paths:
       parameters:
         - name: category_id
           in: query
-          description: Filtrer par une ou plusieurs catégories
+          description: Filtrer par catégorie ; une catégorie principale inclut ses sous-catégories
           schema:
-            type: array
-            items:
-              type: string
-              format: uuid
-          style: form
-          explode: true
+            type: string
+            format: uuid
         - $ref: '#/components/parameters/From'
         - $ref: '#/components/parameters/To'
         - $ref: '#/components/parameters/Page'
@@ -130,6 +126,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
     post:
       tags: [expenses]
       operationId: createExpense
@@ -143,6 +141,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /api/v1/expenses/{id}:
     parameters:
@@ -595,9 +595,11 @@ components:
         is_recurring:
           type: boolean
           default: false
+          description: Prévu pour US-18 (Sprint 3), pas encore pris en compte
         recurrence:
           type: [string, 'null']
           enum: [monthly, yearly, null]
+          description: Prévu pour US-18 (Sprint 3), pas encore pris en compte
     Expense:
       allOf:
         - $ref: '#/components/schemas/ExpenseInput'
